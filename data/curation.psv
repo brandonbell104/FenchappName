@@ -1,0 +1,163 @@
+# Every departure from the raw Lexique ranking is recorded here.
+# merge|variant|headword        the variant's frequency is added to the headword
+# exclude|word|reason           the word is skipped and the next-ranked word moves up
+# rename|lexique form|display   spelling or usual-form fix
+rename|VRAI|vrai
+rename|FAUX|faux
+rename|oeil|œil
+rename|coeur|cœur
+rename|soeur|sœur
+rename|oeuvre|œuvre
+rename|oeuf|œuf
+rename|voeu|vœu
+rename|cheveu|cheveux
+rename|toilette|toilettes
+rename|vacance|vacances
+rename|lunette|lunettes
+rename|félicitation|félicitations
+rename|fatiguer|fatigué
+rename|ravir|ravi
+rename|la plupart des|la plupart
+rename|nouvelle|nouvelle
+merge|l'|le
+merge|l|le
+merge|d'|de
+merge|d|de
+merge|t'|te
+merge|t|te
+merge|s'|se
+merge|s|se
+merge|c|ce
+merge|m|me
+merge|j|je
+merge|qu|que
+merge|cet|ce
+merge|mme|madame
+merge|mlle|mademoiselle
+merge|allo|allô
+merge|clef|clé
+merge|bel|beau
+merge|vieil|vieux
+merge|nouvel|nouveau
+merge|cents|cent
+merge|quelle|quel
+merge|quels|quel
+merge|quelles|quel
+merge|nulle|nul
+merge|telle|tel
+merge|certains|certain
+merge|certaines|certain
+merge|aucune|aucun
+merge|autres|autre
+merge|d'autres|autre
+merge|tous|tout
+merge|toute|tout
+merge|toutes|tout
+merge|l'un|un
+merge|l'une|une
+merge|bonne|bon
+merge|désoler|désolé
+merge|compris|comprendre
+merge|arrivé|arriver
+merge|entendu|entendre
+merge|perdu|perdre
+merge|fatigué|fatiguer
+merge|vu|voir
+merge|venu|venir
+merge|promis|promettre
+merge|reçu|recevoir
+merge|dit|dire
+merge|fini|finir
+merge|armé|armer
+merge|cassé|casser
+merge|fermé|fermer
+merge|élevé|élever
+merge|bouge|bouger
+merge|laisse|laisser
+merge|donne|donner
+merge|mets|mettre
+merge|passe|passer
+merge|cesse|cesser
+merge|tiens|tenir
+merge|continue|continuer
+merge|oublie|oublier
+merge|faîte|faire
+merge|parfaire|parfait
+merge|sacrer|sacré
+merge|voiler|voilà
+merge|chérir|chéri
+merge|compliquer|compliqué
+merge|mienne|mien
+merge|tienne|tien
+merge|nôtres|notre
+merge|celles|celle
+merge|celle-là|celui-là
+merge|celle-ci|celui-ci
+merge|laquelle|lequel
+exclude|oh|interjection noise
+exclude|ah|interjection noise
+exclude|eh|interjection noise
+exclude|hé|interjection noise
+exclude|euh|hesitation noise
+exclude|heu|hesitation noise
+exclude|hum|hesitation noise
+exclude|ha|interjection noise
+exclude|bah|interjection noise
+exclude|hop|interjection noise
+exclude|a|stray letter in subtitles
+exclude|b|stray letter in subtitles
+exclude|e|stray letter in subtitles
+exclude|f|stray letter in subtitles
+exclude|i|stray letter in subtitles
+exclude|o|stray letter in subtitles
+exclude|v|stray letter in subtitles
+exclude|r|stray letter in subtitles
+exclude|to|English word left in subtitles
+exclude|in|English word left in subtitles
+exclude|com|web address fragment
+exclude|miss|English word left in subtitles
+exclude|bye|English word left in subtitles
+exclude|sous-titrage|subtitle credit line, not dialogue
+exclude|sous-titre|subtitle credit line, not dialogue
+exclude|führer|German word from war films
+exclude|nazi|war-film vocabulary; unsuitable for picture cards
+exclude|merde|vulgar
+exclude|foutre|vulgar
+exclude|foutu|vulgar
+exclude|putain|vulgar
+exclude|con|vulgar
+exclude|connerie|vulgar
+exclude|connard|vulgar
+exclude|baiser|vulgar in modern use
+exclude|cul|vulgar
+exclude|gueule|vulgar in common use
+exclude|pute|vulgar
+exclude|salaud|vulgar
+exclude|salope|vulgar
+exclude|salopard|vulgar
+exclude|saloperie|vulgar
+exclude|garce|vulgar
+exclude|bordel|vulgar
+exclude|chier|vulgar
+exclude|emmerder|vulgar
+exclude|enfoiré|vulgar
+exclude|enculé|vulgar
+exclude|pisser|vulgar
+exclude|couille|vulgar
+exclude|déconner|vulgar
+exclude|pédé|slur
+exclude|péter|vulgar
+exclude|bite|vulgar
+exclude|buter|slang for killing
+exclude|sucer|sexual in common use
+exclude|jouir|sexual in common use
+exclude|bourrer|slang, mostly vulgar use
+exclude|sexe|sexual content (keeps the app suitable for all ages)
+exclude|sexuel|sexual content (keeps the app suitable for all ages)
+exclude|sexy|sexual content (keeps the app suitable for all ages)
+exclude|sein|sexual content (keeps the app suitable for all ages)
+exclude|fesse|sexual content (keeps the app suitable for all ages)
+exclude|exciter|sexual content (keeps the app suitable for all ages)
+exclude|violer|sexual violence
+exclude|suicide|sensitive topic, unsuitable for a drill
+exclude|suicider|sensitive topic, unsuitable for a drill

@@ -1,0 +1,10 @@
+# Tatoeba sentences that use a different sense of the word or do not suit the app.
+Le parti fut mon idée.
+La taille a son importance.
+Je veux te mettre mon poing à la figure.
+Je vais te mettre mon poing dans la figure.
+Cela pourrait nous exploser à la figure.
+Je n’aimerais pas faire juge.
+Vos fils sont très beaux.
+Vous êtes un homme mort.
+Je veux simplement que tout le monde vive.
