@@ -1,0 +1,63 @@
+name: Backend
+
+# Tests and deploys the picture server (backend/) to Cloudflare Workers.
+# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, OPENAI_API_KEY,
+# and for DeviceCheck APPLE_TEAM_ID, DEVICECHECK_KEY_ID, DEVICECHECK_PRIVATE_KEY.
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  deploy:
+    needs: test
+    # Deploying is always a deliberate act: Actions > Backend > Run workflow.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults: { run: { working-directory: backend } }
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, cache: npm, cache-dependency-path: backend/package-lock.json }
+      - name: Check secrets
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID OPENAI_API_KEY; do
+            [ -n "${!name}" ] || { echo "::error::Add the repository secret $name (see docs/SHIPPING.md)."; exit 1; }
+          done
+      - run: npm ci
+      - run: npx wrangler deploy
+      - name: Copy secrets to the Worker
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DEVICECHECK_KEY_ID: ${{ secrets.DEVICECHECK_KEY_ID }}
+          DEVICECHECK_PRIVATE_KEY: ${{ secrets.DEVICECHECK_PRIVATE_KEY }}
+        run: |
+          for name in OPENAI_API_KEY APPLE_TEAM_ID DEVICECHECK_KEY_ID DEVICECHECK_PRIVATE_KEY; do
+            if [ -n "${!name}" ]; then printf '%s' "${!name}" | npx wrangler secret put "$name"; fi
+          done

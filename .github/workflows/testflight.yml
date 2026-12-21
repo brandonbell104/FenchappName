@@ -44,7 +44,7 @@ jobs:
       PICTURE_SERVER_URL: ${{ vars.PICTURE_SERVER_URL }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Copying an ID from Apple's web pages usually takes the line break with
       # it, and a team ID with a trailing newline matches no team: xcodebuild

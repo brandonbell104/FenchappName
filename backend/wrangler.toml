@@ -1,0 +1,29 @@
+# Deux Mille memory pictures: a small Cloudflare Worker that holds the OpenAI key, so the key
+# never ships inside the app, and that caps how many pictures can be made per day.
+name = "deux-mille-pictures"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "QUOTA"
+class_name = "Quota"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Quota"]
+
+[vars]
+# Tried in order, so that a retired model does not stop the feature.
+IMAGE_MODELS = "gpt-image-1-mini,gpt-image-2"
+# Pictures per day for one phone, for one internet connection, and for everyone together.
+# The last one is the ceiling on your OpenAI bill.
+DAILY_PER_INSTALL = "5"
+DAILY_PER_ADDRESS = "20"
+DAILY_TOTAL = "200"
+# "true" accepts only requests from the real app on a real iPhone. Needs the three APPLE_ secrets.
+REQUIRE_DEVICE_CHECK = "false"
+
+# Secrets (set by the Backend workflow from GitHub secrets, never committed):
+#   OPENAI_API_KEY
+#   APPLE_TEAM_ID, DEVICECHECK_KEY_ID, DEVICECHECK_PRIVATE_KEY   only for REQUIRE_DEVICE_CHECK

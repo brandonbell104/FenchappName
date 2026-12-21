@@ -10,7 +10,7 @@ public struct WordState: Codable, Equatable, Sendable {
 
     static let hour: TimeInterval = 3600
     /// Time until the next review for each stage.
-    static let gaps: [TimeInterval] = [4, 24, 3 * 24, 7 * 24, 16 * 24, 35 * 24, 90 * 24, 180 * 24].map { $0 * hour }
+    static let gaps: [TimeInterval] = [4, 24, 72, 168, 384, 840, 2160, 4320].map { (h: Double) in h * hour }
     public static let masteredStage = 5
 
     public var isMastered: Bool { stage >= Self.masteredStage }
