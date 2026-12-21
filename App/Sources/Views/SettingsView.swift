@@ -23,12 +23,12 @@ struct SettingsView: View {
                 Toggle("Play audio automatically", isOn: $model.settings.autoplay)
                 Toggle("Always speak slowly", isOn: $model.settings.slowVoice)
                 Picker("Voice", selection: $model.settings.voiceID) {
-                    Text("Best available").tag(String?.none)
+                    Text("Deux Mille").tag(String?.none)
                     ForEach(voices, id: \.identifier) { Text($0.name).tag(String?.some($0.identifier)) }
                 }
-                Button("Hear the voice") { model.speaker.say(text: "Bonjour ! On apprend le français ensemble ?") }
+                Button("Hear the voice") { if let hello = model.list.words.first(where: { $0.fr == "bonjour" }) { model.speaker.say(hello) } }
             } header: { Text("Sound") } footer: {
-                Text("For the most natural voice, open your iPhone’s Settings, search for Spoken Content, tap Voices, then French, and download an Enhanced or Premium voice.")
+                Text("You can also use a French voice from your iPhone. To add better ones, open iPhone Settings, search for Spoken Content, tap Voices, then French, and download an Enhanced or Premium voice.")
             }
             Section("Reminder") {
                 Toggle("Daily reminder", isOn: Binding(get: { model.settings.reminderOn }, set: setReminder))
@@ -121,6 +121,10 @@ struct CreditsView: View {
             Section("Pictures") {
                 Text("Built-in pictures are Fluent Emoji, © Microsoft Corporation, used under the MIT License.")
                 Link("Fluent Emoji", destination: URL(string: "https://github.com/microsoft/fluentui-emoji")!)
+            }
+            Section("Voice") {
+                Text("The French voice is computer-generated with Supertonic 3 by Supertone Inc., and each recording was checked with speech recognition.")
+                Link("Supertonic", destination: URL(string: "https://github.com/supertone-inc/supertonic")!)
             }
             Section("Memory hooks") {
                 Text("Linking a word’s sound to a vivid picture is called the keyword method. Atkinson and Raugh tested it in the 1970s and found that learners remembered far more foreign words with it.")

@@ -1,3 +1,2 @@
-Recordings go here: w0001.m4a (word 1), s0001-0.m4a (word 1, first sentence).
-When a file is present the app plays it; otherwise it uses the iPhone's French voice.
-Create them with tools/generate_audio.py.
+One recording per word (w0001.m4a is word 1) and per sentence (s0001-0.m4a is word 1, first sentence).
+Made by the Audio workflow with tools/generate_audio.py. data/audio.json lists what each one says.

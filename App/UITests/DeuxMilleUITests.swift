@@ -97,7 +97,7 @@ final class DeuxMilleUITests: XCTestCase {
         button("start").tap()
         XCTAssertTrue(button("continue").waitForExistence(timeout: 10))
         shot("2-new-word")
-        playToEnd(shots: ["Which one did you hear?": "3-listen", "Say this in French": "5-build", "Complete the sentence": "4-blank",
+        playToEnd(shots: ["Say this in French": "5-build", "Complete the sentence": "4-blank",
                           "Match the pairs": "6-match", "Say this word": "7-speak"])
         shot("8-summary")
         button("done").tap()
@@ -105,6 +105,10 @@ final class DeuxMilleUITests: XCTestCase {
         app.tabBars.buttons["Practice"].tap()
         XCTAssertTrue(app.staticTexts["French sounds"].waitForExistence(timeout: 5))
         shot("9-practice")
+        app.staticTexts["Listening"].tap()
+        XCTAssertGreaterThan(playToEnd(shots: ["Which one did you hear?": "3-listen"]), 3)
+        button("done").tap()
+        XCTAssertTrue(app.staticTexts["French sounds"].waitForExistence(timeout: 5))
         app.staticTexts["French sounds"].tap()
         XCTAssertTrue(app.navigationBars["French sounds"].waitForExistence(timeout: 5))
         shot("10-sounds")

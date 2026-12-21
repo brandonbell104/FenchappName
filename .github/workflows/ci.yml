@@ -70,7 +70,7 @@ jobs:
         run: |
           app="$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/DeuxMille.app"
           bad=0
-          for f in words.json PrivacyInfo.xcprivacy Pictures/1f413.webp Audio/README.txt; do
+          for f in words.json PrivacyInfo.xcprivacy Pictures/1f413.webp Audio/w0001.m4a Audio/s2000-0.m4a; do
             [ -e "$app/$f" ] || { echo "::error::Missing from the app: $f"; bad=1; }
           done
           for k in CFBundleIconName NSMicrophoneUsageDescription NSSpeechRecognitionUsageDescription; do

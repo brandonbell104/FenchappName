@@ -1,0 +1,96 @@
+name: Audio
+
+# Records every word and sentence and commits the files to this branch. Only makes what is missing or
+# out of date. "free" costs nothing. "elevenlabs" needs the repository secret ELEVENLABS_API_KEY and
+# uses about 185,000 characters for the whole app.
+
+on:
+  workflow_dispatch:
+    inputs:
+      engine:
+        description: "Voice"
+        type: choice
+        options: [free, elevenlabs]
+        default: free
+      voice:
+        description: "ElevenLabs voice ID (leave empty for the free voice)"
+        required: false
+        default: ""
+  push:
+    paths: ["App/Resources/words.json", "data/respell.psv", "tools/generate_audio.py"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audio-${{ github.ref }}
+
+env:
+  ENGINE: ${{ inputs.engine || 'free' }}
+  VOICE: ${{ inputs.voice }}
+
+jobs:
+  # A push refreshes the free voice only; it must never spend ElevenLabs credits or overwrite its files.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: plan
+        run: |
+          parts='[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]'
+          if [ "$ENGINE" = elevenlabs ]; then parts='[0]'; fi     # one at a time, to stay within their limits
+          if [ "${{ github.event_name }}" = push ] && grep -q '"elevenlabs-' data/audio.json 2>/dev/null; then parts='[]'; fi
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
+
+  record:
+    needs: plan
+    if: needs.plan.outputs.parts != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg espeak-ng
+      - run: pip install -q -r tools/requirements-audio.txt
+      - if: env.ENGINE == 'free'
+        run: tools/fetch_voice.sh
+      - name: Record
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+        run: |
+          set -o pipefail
+          total=16; if [ "$ENGINE" = elevenlabs ]; then total=1; fi
+          args=("$ENGINE" --yes --out out --shard "${{ matrix.part }}/$total")
+          if [ -n "$VOICE" ]; then args+=(--voice "$VOICE"); fi
+          python3 tools/generate_audio.py "${args[@]}" 2>&1 | grep -vE 'resampler|sample_rate|^$' | tee log.txt
+      - if: always()
+        run: grep -E '^(ElevenLabs|Could not|Set ELEVEN|Traceback|[A-Za-z]*Error)' log.txt | head -3 | sed 's/^/::error::/' || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "audio-${{ matrix.part }}", path: out, retention-days: 7 }
+
+  commit:
+    needs: record
+    if: always() && needs.record.result != 'skipped'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: parts }
+      - run: pip install -q numpy
+      - name: Commit
+        run: |
+          python3 tools/generate_audio.py collect parts || echo "::warning::Some recordings are missing. Run this workflow again to add them."
+          rm -rf parts
+          echo "::notice::$(ls App/Resources/Audio/*.m4a | wc -l) recordings, $(du -sh App/Resources/Audio | cut -f1)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add App/Resources/Audio data/audio.json
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Record audio ($ENGINE voice)"
+          git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME"

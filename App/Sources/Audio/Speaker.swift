@@ -1,8 +1,8 @@
 import AVFoundation
 import FrenchCore
 
-/// Says French words and sentences. Uses a recording from the Audio folder when the app ships
-/// one, and the best French voice on the device otherwise.
+/// Says French words and sentences with the recordings in the Audio folder. A voice chosen in Settings,
+/// or a missing recording, uses the iPhone's own French speech instead.
 @MainActor
 final class Speaker {
     var settings = Settings()
@@ -34,8 +34,6 @@ final class Speaker {
         play(url, text: sentence.fr, slow: slow)
     }
 
-    func say(text: String) { play(nil, text: text, slow: false) }
-
     func stop() {
         player?.stop()
         player = nil
@@ -50,7 +48,7 @@ final class Speaker {
         try? session.setActive(true)
         let slow = slow || settings.slowVoice
 
-        if let url, let player = try? AVAudioPlayer(contentsOf: url) {
+        if settings.voiceID == nil, let url, let player = try? AVAudioPlayer(contentsOf: url) {
             player.enableRate = true
             player.rate = slow ? 0.7 : 1
             player.play()
