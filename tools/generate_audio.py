@@ -16,9 +16,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 AUDIO = ROOT / "App/Resources/Audio"
 MANIFEST = ROOT / "data/audio.json"          # name -> [voice, text]: what each file says and who says it
-RESPELL = ROOT / "data/respell.psv"          # word|spelling that the free voice reads correctly
+RESPELL = ROOT / "data/respell.psv"          # word|spelling,spelling: other ways to write the same sound
 MODELS = ROOT / "tools/sources/voice"
 RATE = 24_000
+ARTICLES = {"le": "l", "la": "la", "l’": "l", "les": "le"}
 
 
 def wanted():
@@ -26,7 +27,7 @@ def wanted():
     for w in json.loads((ROOT / "App/Resources/words.json").read_text()):
         art = w.get("art") or ""
         text = w["fr"] if not art or "/" in art else art + w["fr"] if art.endswith("’") else f"{art} {w['fr']}"
-        yield f"w{w['id']:04d}", text, w["ipa"] if not art or "/" in art else None
+        yield f"w{w['id']:04d}", text, ("" if "/" in art else ARTICLES.get(art, "")) + w["ipa"]
         for i, s in enumerate(w["s"]):
             yield f"s{w['id']:04d}-{i}", s["fr"], None
 
@@ -60,18 +61,19 @@ def phonemes(text: str) -> str:
 def plain(ipa: str) -> str:
     """Reduces IPA to what matters here, so that dictionary and espeak notations can be compared."""
     ipa = re.sub(r"[ˈˌː‿\s.\-ə]", "", ipa).replace("œ̃", "ɛ̃").replace("ɹ", "ʁ").replace("ɡ", "g")
-    for a, b in ("ɑ̃", "A"), ("ɔ̃", "O"), ("ɛ̃", "E"), ("r", "ʁ"), ("ɑ", "a"), ("ɔ", "o"), ("ɛ", "e"), ("œ", "ø"), ("nj", "ɲ"):
+    for a, b in ("ɑ̃", "A"), ("ɔ̃", "O"), ("ɛ̃", "E"), ("r", "ʁ"), ("ɑ", "a"), ("ɔ", "o"), ("ɛ", "e"), ("œ", "ø"), ("ɥ", "y"), ("j", "i"), ("ii", "i"), ("ni", "ɲ"), ("ps", "bs"), ("pt", "bt"):
         ipa = ipa.replace(a, b)
     return ipa
 
 
 def distance(a: str, b: str) -> float:
+    """0 when the sounds match. A wrong last sound counts extra: it is what turns "bouger" into "bougère"."""
     d = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
         prev, d[0] = d[0], i
         for j, y in enumerate(b, 1):
             prev, d[j] = d[j], min(d[j] + 1, d[j - 1] + 1, prev + (x != y))
-    return d[-1] / max(1, len(a))
+    return d[-1] / max(1, len(a)) + (0.2 if a[-1:] != b[-1:] else 0)
 
 
 class FreeVoice:
@@ -90,9 +92,9 @@ class FreeVoice:
                                                      tokens=str(w / "small-tokens.txt"), language="fr", num_threads=4)
         self.respell = dict(l.split("|", 1) for l in RESPELL.read_text().splitlines() if "|" in l and l[0] != "#") if RESPELL.exists() else {}
 
-    def speak(self, text: str, speed: float, steps: int):
+    def speak(self, text: str, speed: float, steps: int, voice: int):
         c = self.so.GenerationConfig()
-        c.sid, c.speed, c.num_steps, c.extra = self.sid, speed, steps, {"lang": "fr"}
+        c.sid, c.speed, c.num_steps, c.extra = voice, speed, steps, {"lang": "fr"}
         g = self.tts.generate(text.replace("’", "'"), c)
         return np.array(g.samples, np.float32), g.sample_rate
 
@@ -102,13 +104,27 @@ class FreeVoice:
         self.asr.decode_stream(s)
         return s.result.text.strip()
 
+    def tries(self, text: str, ipa: str | None):
+        end = "" if text[-1] in ".!?…" else "."
+        yield from [(text + end, 1.0, 10, self.sid), (text + end, 0.9, 12, self.sid), (text[0].upper() + text[1:] + end, 0.95, 16, self.sid),
+                    (text + (end and " !"), 0.95, 12, self.sid), (text + end, 0.85, 20, self.sid)]
+        yield None      # good enough? Otherwise try other spellings and the other women's voices.
+        spellings = [text] + [t for t in self.respell.get(text, "").split(",") if t]
+        if ipa and text.endswith("er") and ipa.endswith("e"):
+            spellings.insert(1, text[:-2] + "é")
+        for voice in [self.sid, *(v for v in (3, 0, 2, 4) if v != self.sid)]:
+            for t in spellings:
+                for mark in (".", " !") if end else ("",):
+                    yield t + ("" if t[-1] in ".!?…" else mark), 0.92, 14, voice
+
     def record(self, text: str, ipa: str | None):
-        goal, read = plain(ipa) if ipa else phonemes(text), self.respell.get(text, text)
-        end = "" if read[-1] in ".!?…" else "."
-        tries = [(read + end, 1.0, 10), (read + end, 0.9, 12), (read[0].upper() + read[1:] + end, 0.95, 16), (read + (end and " !"), 0.95, 12), (read + end, 0.85, 20)]
-        best = None
-        for spelled, speed, steps in tries:
-            a, rate = self.speak(spelled, speed, steps)
+        goal, best = plain(ipa) if ipa else phonemes(text), None
+        for attempt in self.tries(text, ipa):
+            if attempt is None:
+                if best[0] <= 0.2:
+                    break
+                continue
+            a, rate = self.speak(*attempt)
             heard = self.hear(a, rate)
             miss = distance(goal, phonemes(heard)) if heard else 1.0
             if best is None or miss < best[0]:
